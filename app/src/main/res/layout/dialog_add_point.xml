@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layout_root"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:orientation="vertical"
+    android:padding="10dp" >
+
+    <Spinner
+        android:id="@+id/spinnerp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+
+        android:gravity="center"
+        android:spinnerMode="dropdown" />
+
+    <TextView
+        android:id="@+id/textView1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Enter point description : "
+        android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+
+    <EditText
+        android:id="@+id/editTextDialogUserInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAutofill="noExcludeDescendants"
+        android:inputType="text"
+        android:textSize="14sp">
+
+        <requestFocus />
+    </EditText>
+
+    <ImageView
+        android:id="@+id/picture"
+        android:layout_width="wrap_content"
+        android:layout_height="300dp"
+        android:visibility="gone" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:weightSum="1.00">
+    <ImageView
+        android:id="@+id/picture1"
+
+        android:layout_width="50dp"
+        android:layout_height="150dp"
+        android:visibility="gone"
+        android:layout_marginEnd="10dp"
+        />
+    <ImageView
+        android:id="@+id/picture2"
+
+        android:layout_width="50dp"
+        android:layout_height="150dp"
+        android:visibility="gone"
+        android:layout_marginEnd="10dp"
+        />
+    <ImageView
+        android:id="@+id/picture3"
+
+        android:layout_width="50dp"
+        android:layout_height="150dp"
+        android:visibility="gone"
+        android:layout_marginEnd="10dp"/>
+    <ImageView
+        android:id="@+id/picture4"
+
+        android:layout_width="50dp"
+        android:layout_height="150dp"
+        android:visibility="gone"
+        android:layout_marginEnd="10dp"/>
+    <ImageView
+        android:id="@+id/picture5"
+
+        android:layout_width="50dp"
+        android:layout_height="150dp"
+        android:visibility="gone" />
+    </LinearLayout>
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/camButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:layout_gravity="bottom|center"
+        app:srcCompat="@drawable/ic_menu_camera" />
+
+    <Button
+        android:id="@+id/btn_add_photo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#009688"
+        android:gravity="center_vertical|center_horizontal"
+        android:text=" + Add more photos"
+        android:visibility="gone" />
+</LinearLayout>

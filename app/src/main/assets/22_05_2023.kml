@@ -1,0 +1,176 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<kml xmlns='http://www.opengis.net/kml/2.2' xmlns:gx='http://www.google.com/kml/ext/2.2'>
+<Document>
+<Placemark id="mId">
+<styleUrl>#1</styleUrl>
+<name>tr1</name>
+<description><![CDATA[tr1]]></description>
+<gx:Track>
+<when>2023-05-22T12:28:33</when>
+<when>2023-05-22T12:28:55</when>
+<when>2023-05-22T12:28:58</when>
+<when>2023-05-22T12:29:00</when>
+<when>2023-05-22T12:29:02</when>
+<when>2023-05-22T12:29:04</when>
+<when>2023-05-22T12:29:06</when>
+<when>2023-05-22T12:29:08</when>
+<when>2023-05-22T12:29:11</when>
+<when>2023-05-22T12:29:42</when>
+<when>2023-05-22T12:30:02</when>
+<when>2023-05-22T12:30:22</when>
+<when>2023-05-22T12:30:42</when>
+<when>2023-05-22T12:31:02</when>
+<when>2023-05-22T12:31:22</when>
+<gx:coord>76.90967386588454 8.52295040152967 0.0</gx:coord>
+<gx:coord>76.9099110737443 8.522659759037197 0.0</gx:coord>
+<gx:coord>76.90984250977635 8.522663614712656 0.0</gx:coord>
+<gx:coord>76.90988299436867 8.522574556991458 0.0</gx:coord>
+<gx:coord>76.90986279398203 8.522562361322343 0.0</gx:coord>
+<gx:coord>76.90983739681542 8.522547567263246 0.0</gx:coord>
+<gx:coord>76.90983479842544 8.522518062964082 0.0</gx:coord>
+<gx:coord>76.90986413508654 8.522524097934365 0.0</gx:coord>
+<gx:coord>76.90993471071124 8.522508046589792 0.0</gx:coord>
+<gx:coord>76.9101642 8.5220986 0.0</gx:coord>
+<gx:coord>76.9101573 8.5221009 0.0</gx:coord>
+<gx:coord>76.9101608 8.5220999 0.0</gx:coord>
+<gx:coord>76.9101657 8.5220982 0.0</gx:coord>
+<gx:coord>76.9101684 8.5220981 0.0</gx:coord>
+<gx:coord>76.9101679 8.5220983 0.0</gx:coord>
+</gx:Track>
+</Placemark>
+<Placemark id="mId">
+<name>P 1</name>
+<description><![CDATA[Type: Junction
+Description: 1
+22.05.2023   12:28:58]]></description>
+<Point>
+<coordinates>76.90734161381732,8.521010635723016,0.0 </coordinates>
+</Point>
+</Placemark>
+<Placemark id="mId">
+<name>P 2</name>
+<description><![CDATA[Type: Approach_road
+Description: 2
+22.05.2023   12:29:14]]></description>
+<Point>
+<coordinates>76.91168112287966,8.522136440451561,0.0 </coordinates>
+</Point>
+</Placemark>
+<Placemark id="mId">
+<name>RID 1</name>
+<description><![CDATA[Track Name: tr1
+Pavement Type: Flexible
+Shoulder Type(LHS): Paved(P)
+Shoulder Type(RHS): 
+Footpath Type(LHS): 
+Footpath Type(RHS): 
+Side Drain Type(LHS): 
+Side Drain Type(RHS): 
+Land Use(LHS): 
+Land Use(RHS): 
+Posted Speed Limit: 
+Auto Stand: 
+Taxi Stand: 
+Bus Route: No
+No. of Bus stops: 
+Surface Condition: 
+Encroachment: 
+Street lighting position: 
+Street light type: 
+Sign boards: 
+Road markings: 
+Remarks: 
+22.05.2023   12:31:10]]></description>
+<Point>
+<coordinates>76.90993471071124,8.522508046589792,0.0 </coordinates>
+</Point>
+</Placemark>
+<Placemark id="mId">
+<name>RCS 1</name>
+<description><![CDATA[Road category: NH
+No. of lanes: 2 Undivided Two-way
+Side Drain(LHS): 0.0 m
+Side Drain(RHS): 0.0 m
+Footpath(LHS): 0.0 m
+Footpath(RHS): 0.0 m
+Shoulder(LHS): 1.0 m
+Carriageway: 7.0 m
+Shoulder(RHS): 1.0 m
+Roadway width: 9.0 m
+22.05.2023   12:31:24]]></description>
+<Point>
+<coordinates>76.90993471071124,8.522508046589792,0.0 </coordinates>
+</Point>
+</Placemark>
+<Placemark id="mId">
+<name>P 3</name>
+<description><![CDATA[Type: Bridge
+Description: new1
+22.05.2023   12:36:54]]></description>
+<Point>
+<coordinates>76.91076578327767,8.522289837762102,0.0 </coordinates>
+</Point>
+</Placemark>
+<Placemark id="mId">
+<name>P 4</name>
+<description><![CDATA[Type: Culvert
+Description: new2
+22.05.2023   12:37:06]]></description>
+<Point>
+<coordinates>76.90989354588112,8.522269861613339,0.0 </coordinates>
+</Point>
+</Placemark>
+<Placemark id="mId">
+<name>RID 2</name>
+<description><![CDATA[Track Name:
+Pavement Type: Flexible
+Shoulder Type(LHS): Paved(P)
+Shoulder Type(RHS):
+Footpath Type(LHS):
+Footpath Type(RHS):
+Side Drain Type(LHS):
+Side Drain Type(RHS):
+Land Use(LHS):
+Land Use(RHS):
+Posted Speed Limit:
+Auto Stand:
+Taxi Stand:
+Bus Route: No
+No. of Bus stops:
+Surface Condition:
+Encroachment:
+Street lighting position:
+Street light type:
+Sign boards:
+Road markings:
+Remarks: new
+22.05.2023   12:37:22]]></description>
+<Point>
+<coordinates>76.91023939289153,8.522381815128028,0.0 </coordinates>
+</Point>
+</Placemark>
+<Placemark id="mId">
+<name>RCS 2</name>
+<description><![CDATA[Road category: SH
+No. of lanes: 2 Undivided Two-way
+Side Drain(LHS): 0.0 m
+Side Drain(RHS): 0.0 m
+Footpath(LHS): 0.0 m
+Footpath(RHS): 0.0 m
+Shoulder(LHS): 1.0 m
+Carriageway: 6.0 m
+Shoulder(RHS): 1.0 m
+Roadway width: 8.0 m
+22.05.2023   12:37:42]]></description>
+<Point>
+<coordinates>76.91023939289153,8.522381815128028,0.0 </coordinates>
+</Point>
+</Placemark>
+<Style id='1'>
+<LineStyle>
+<color>DFFF0000</color>
+<width>8.0</width>
+</LineStyle>
+</Style>
+</Document>
+</kml>

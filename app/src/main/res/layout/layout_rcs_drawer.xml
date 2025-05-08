@@ -1,0 +1,671 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+
+
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    >
+<LinearLayout
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="@dimen/nav_header_height"
+    android:id="@+id/layouttest1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="15dp"
+        android:orientation="vertical"
+
+        android:paddingLeft="5dp"
+        android:paddingRight="5dp">
+
+
+        <TextView
+            android:id="@+id/textView01"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/name_of_road"
+            android:textStyle="bold" />
+
+
+        <EditText
+            android:id="@+id/nameofroad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:textSize="14sp"
+            android:importantForAutofill="noExcludeDescendants">
+
+            <requestFocus />
+        </EditText>
+
+        <TableLayout
+
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp">
+
+
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <TextView
+                    android:id="@+id/textView31"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Road Category"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinner31"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:spinnerMode="dropdown" />
+
+            </TableRow>
+
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <TextView
+                    android:id="@+id/textView3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/no_of_lanes"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinner"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:spinnerMode="dropdown" />
+
+            </TableRow>
+
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <RadioGroup
+                    android:id="@+id/radio"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_span="2"
+
+                    android:checkedButton="@id/radioButton"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/radioButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Undivided" />
+
+                    <RadioButton
+                        android:id="@+id/radioButton2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:text="Divided" />
+                </RadioGroup>
+            </TableRow>
+
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <RadioGroup
+                    android:id="@+id/radio1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_span="2"
+                    android:checkedButton="@id/radioButton"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/radioButton3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Two-way" />
+
+                    <RadioButton
+                        android:id="@+id/radioButton4"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:text="One-way" />
+                </RadioGroup>
+            </TableRow>
+
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="25dp">
+
+                <CheckBox
+                    android:id="@+id/checkBox3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Side Drain(SD)" />
+
+                <CheckBox
+                    android:id="@+id/checkBox4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Footpath(FP)" />
+
+            </TableRow>
+
+            <TableRow
+                android:id="@+id/TrSD"
+                android:layout_width="match_parent"
+                android:layout_height="25dp"
+                android:visibility="gone">
+
+
+                <EditText
+                    android:id="@+id/editTextSDLHS"
+                    android:layout_width="15dp"
+                    android:layout_height="wrap_content"
+                    android:ems="10"
+                    android:hint="SD:LHS(m)"
+                    android:importantForAutofill="noExcludeDescendants"
+                    android:inputType="numberDecimal"
+                    android:textAlignment="center"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/editTextSDRHS"
+                    android:layout_width="15dp"
+                    android:layout_height="wrap_content"
+                    android:ems="10"
+                    android:hint="SD:RHS(m)"
+                    android:inputType="numberDecimal"
+                    android:textAlignment="center"
+                    android:importantForAutofill="noExcludeDescendants"
+                    android:textSize="14sp" />
+            </TableRow>
+
+            <TableRow
+                android:id="@+id/TrFP"
+                android:layout_width="match_parent"
+                android:layout_height="25dp"
+                android:visibility="gone">
+
+
+                <EditText
+                    android:id="@+id/editTextFPLHS"
+                    android:layout_width="15dp"
+                    android:layout_height="wrap_content"
+                    android:ems="10"
+                    android:hint="FP:LHS(m)"
+                    android:importantForAutofill="noExcludeDescendants"
+                    android:inputType="numberDecimal"
+                    android:textAlignment="center"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/editTextFPRHS"
+                    android:layout_width="15dp"
+                    android:layout_height="wrap_content"
+                    android:ems="10"
+                    android:hint="FP:RHS(m)"
+                    android:importantForAutofill="noExcludeDescendants"
+                    android:inputType="numberDecimal"
+                    android:textAlignment="center"
+                    android:textSize="14sp" />
+            </TableRow>
+
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <TextView
+                    android:id="@+id/textView20"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Shoulder Line:"
+
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/radiosh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkedButton="@id/radioButton"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/radioButtonsh1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+
+                        android:text="Yes" />
+
+                    <RadioButton
+                        android:id="@+id/radioButtonsh2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+
+                        android:checked="false"
+                        android:text="No" />
+                </RadioGroup>
+            </TableRow>
+
+
+            <!--
+                                    <TableRow
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:layout_marginBottom="15sp">
+
+                                        <TextView
+                                            android:id="@+id/textView21"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Shoulder Type"
+                                            android:textStyle="bold" />
+
+                                        <Spinner
+                                            android:id="@+id/spinner3"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+
+                                            android:spinnerMode="dropdown" />
+
+                                    </TableRow>
+
+                                    <TableRow
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:layout_marginBottom="15sp">
+
+                                        <TextView
+                                            android:id="@+id/textView22"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Footpath Type"
+                                            android:textStyle="bold" />
+
+                                        <Spinner
+                                            android:id="@+id/spinner4"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+
+                                            android:spinnerMode="dropdown" />
+
+                                    </TableRow>
+
+                                    <TableRow
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+
+                                        <TextView
+                                            android:id="@+id/textView23"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Side Drain Type"
+                                            android:textStyle="bold" />
+
+                                        <Spinner
+                                            android:id="@+id/spinner5"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+
+                                            android:spinnerMode="dropdown" />
+
+                                    </TableRow>
+
+                                    <TableRow
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+
+                                        <TextView
+                                            android:id="@+id/textView24"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Posted Speed Limit"
+                                            android:textStyle="bold" />
+
+                                        <EditText
+                                            android:id="@+id/speedlimit"
+                                            android:layout_width="120dp"
+                                            android:layout_height="wrap_content">
+
+                                            <requestFocus />
+                                        </EditText>
+                                    </TableRow>
+
+                                    <TableRow
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:layout_marginBottom="15sp">
+
+                                        <TextView
+                                            android:id="@+id/textView25"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Auto Stand"
+                                            android:textStyle="bold" />
+
+                                        <Spinner
+                                            android:id="@+id/spinner6"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+
+                                            android:spinnerMode="dropdown" />
+
+                                    </TableRow>
+
+                                    <TableRow
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent">
+
+                                        <TextView
+                                            android:id="@+id/textView26"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Taxi Stand"
+                                            android:textStyle="bold" />
+
+                                        <Spinner
+                                            android:id="@+id/spinner7"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+
+                                            android:spinnerMode="dropdown" />
+
+                                    </TableRow>
+                        -->
+            <TableRow
+                android:id="@+id/trowslhs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="visible">
+
+                <TextView
+                    android:id="@+id/textView4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Shoulder(LHS)(m): "
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/textView5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:singleLine="true"
+                    android:textSize="14sp"
+                    android:importantForAutofill="noExcludeDescendants">
+                </EditText>
+
+            </TableRow>
+
+            <TableRow
+                android:id="@+id/trowcw"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="visible">
+
+                <TextView
+                    android:id="@+id/textView6"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Carriageway(m): "
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/textView7"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:singleLine="true"
+                    android:textSize="14sp"
+                    android:importantForAutofill="noExcludeDescendants">
+
+                </EditText>
+            </TableRow>
+
+            <TableRow
+                android:id="@+id/trowcwlhs"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/textViewcwlhs1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Carriageway(LHS)(m): "
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/textViewcwlhs2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:singleLine="true"
+                    android:textSize="14sp"
+                    android:importantForAutofill="noExcludeDescendants">
+
+                </EditText>
+            </TableRow>
+
+            <TableRow
+                android:id="@+id/trowm"
+                android:layout_width="match_parent"
+
+                android:layout_height="match_parent"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/textViewm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Median(m): "
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/textViewmw"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:singleLine="true"
+                    android:textSize="14sp"
+                    android:importantForAutofill="noExcludeDescendants">
+
+                </EditText>
+            </TableRow>
+
+            <TableRow
+                android:id="@+id/trowcwrhs"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/textViewcwrhs1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Carriageway(RHS)(m): "
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/textViewcwrhs2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:singleLine="true"
+                    android:textSize="14sp"
+                    android:importantForAutofill="noExcludeDescendants">
+
+                </EditText>
+            </TableRow>
+
+            <TableRow
+                android:id="@+id/trowsrhs"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="visible">
+
+                <TextView
+                    android:id="@+id/textView8"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Shoulder(RHS)(m): "
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/textView9"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:singleLine="true"
+                    android:textSize="14sp"
+                    android:importantForAutofill="noExcludeDescendants">
+
+                </EditText>
+            </TableRow>
+
+
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginBottom="15sp">
+
+                <TextView
+                    android:id="@+id/textView10"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Roadway(m): "
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/textView11"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textStyle="bold" />
+            </TableRow>
+
+            <!--
+                        <TableRow
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginBottom="15sp">
+
+                            <TextView
+                                android:id="@+id/textView27"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Bus Route: "
+                                android:textStyle="bold" />
+
+                            <RadioGroup
+                                android:id="@+id/radio2"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checkedButton="@id/radioButton"
+                                android:orientation="horizontal">
+
+                                <RadioButton
+                                    android:id="@+id/radioButton5"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:checked="true"
+                                    android:text="Yes  " />
+
+                                <RadioButton
+                                    android:id="@+id/radioButton6"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:checked="false"
+                                    android:text="No" />
+                            </RadioGroup>
+
+                        </TableRow>
+            -->
+            <TableRow
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <TextView
+                    android:id="@+id/textView2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginLeft="5dp"
+                    android:layout_marginRight="5dp"
+                    android:layout_span="2"
+                    android:fontFamily="monospace"
+                    android:paddingBottom="10dp"
+                    android:text="@string/rcs"
+                    android:textAlignment="center"
+                    android:textColor="#00008B"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </TableRow>
+
+        </TableLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="horizontal"
+        android:paddingLeft="15dp"
+        android:paddingTop="10dp"
+        android:paddingRight="15dp"
+        android:paddingBottom="15dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:weightSum="1.00">
+
+                <Button
+                    android:id="@+id/btn_savercs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="10dp"
+                    android:background="@color/colormsg5"
+                    android:gravity="center_vertical|center_horizontal"
+                    android:text="SAVE"
+                    android:textColor="#ffffffff" />
+
+                <Button
+                    android:id="@+id/btn_cancelrcs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="10dp"
+                    android:background="@color/colormsg5"
+                    android:gravity="center_vertical|center_horizontal"
+                    android:text="CANCEL"
+                    android:textColor="#ffffffff" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+</ScrollView>

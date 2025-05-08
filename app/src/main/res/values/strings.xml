@@ -1,0 +1,51 @@
+<resources>
+    <string name="app_name">GetMap</string>
+    <string name="title_activity_home">GetMap</string>
+    <string name="your_location">Speed: ?  Distance: ?</string>
+    <string name="welcome">GetMap</string>
+    <string name="file_kml_open">Project (.kml, .kmz or .json)</string>
+
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="wait">Please wait</string>
+    <string name="loading">Loading</string>
+    <string name="current_track">"  Current track: ?   |   Chainage: ?"</string>
+    <string name="title_activity_main2">GetMap: Road Cross Section</string>
+    <string name="rcs">After filling all the fields press the button..</string>
+    <string name="no_of_lanes">No. of Lanes:\n</string>
+    <string name="m0">Please stand at the starting edge of road and press the button again</string>
+    <string name="m1">Start moving and press button by standing on the first shoulder line</string>
+    <string name="m2">Start moving and press button by standing on the second shoulder line</string>
+    <string name="mm">Start moving and press button by standing on the first edge of median</string>
+    <string name="mm2">Start moving and press button by standing on the second edge of median</string>
+    <string name="m3">Start moving and press button by standing on the ending edge of road</string>
+    <string name="mn">Capturing road cross section completed!! Fill all fields..</string>
+    <string name="name_of_road">Node Number:</string>
+    <string name="mnn">Press the button again to add details to the map</string>
+    <string name="title_activity_main3">GetMap: Road Cross Section Details</string>
+
+    <string name="navigation_drawer_open">Open navigation drawer</string>
+    <string name="navigation_drawer_close">Close navigation drawer</string>
+    <string name="nav_header_title">GetMap</string>
+    <string name="nav_header_subtitle">Road Cross Section (RCS)</string>
+    <string name="nav_header_desc">Navigation header</string>
+    <string name="action_new">Create New Project</string>
+    <string name="menu_home">Home</string>
+    <string name="menu_gallery">Gallery</string>
+    <string name="menu_slideshow">Slideshow</string>
+    <string name="menu_tools">Tools</string>
+    <string name="menu_share">Share</string>
+    <string name="menu_send">Send</string>
+    <string name="number_of_satelites">Number of Satellites: ?</string>
+    <string name="login_email_hint">Email</string>
+    <string name="login_password_hint">Password</string>
+    <string name="mproject_list">Project List</string>
+    <string name="global_track">Global Track</string>
+    <string name="Version">Version 1.0.15</string>
+    <string name="log_out">Log Out</string>
+    <string name="create_new_project">Create New Project</string>
+    <string name="open_project">Open Project</string>
+    <string name="open_projects">From Server</string>
+    <string name="radius">Radius</string>
+    <string name="enter_radius">Enter Radius</string>
+</resources>

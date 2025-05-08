@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_new"
+        android:checkable="false"
+        android:orderInCategory="100"
+        android:title="@string/action_new"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_list"
+        android:checkable="false"
+        android:orderInCategory="100"
+        android:title="@string/mproject_list"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_global_track"
+        android:checkable="false"
+        android:orderInCategory="100"
+        android:title="@string/global_track"
+        app:showAsAction="never" />
+
+    <!-- New Radius item -->
+    <item
+        android:id="@+id/action_radius"
+        android:checkable="false"
+        android:orderInCategory="100"
+        android:title="Search Radius"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_version"
+        android:checkable="false"
+        android:orderInCategory="100"
+        android:title="@string/Version"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_logout"
+        android:orderInCategory="100"
+        android:title="@string/log_out"
+        app:showAsAction="never" />
+
+</menu>

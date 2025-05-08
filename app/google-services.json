@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "802590188226",
+    "project_id": "reflecting-poet-381606",
+    "storage_bucket": "reflecting-poet-381606.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:802590188226:android:e5ae8272c159686f90515b",
+        "android_client_info": {
+          "package_name": "com.natpac.myapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "802590188226-p6iqm3672rdhrog8nlacj916ul5js8ps.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZqBryVXxJcXjLYRvaGtROLhyBidBfV8w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "802590188226-p6iqm3672rdhrog8nlacj916ul5js8ps.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:802590188226:android:ba78cf23ec3d4f7590515b",
+        "android_client_info": {
+          "package_name": "com.natpac.myapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "802590188226-p6iqm3672rdhrog8nlacj916ul5js8ps.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZqBryVXxJcXjLYRvaGtROLhyBidBfV8w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "802590188226-p6iqm3672rdhrog8nlacj916ul5js8ps.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
