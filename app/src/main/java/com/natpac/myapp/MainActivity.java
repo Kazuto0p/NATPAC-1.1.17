@@ -9,9 +9,12 @@ import android.os.Build;
 import android.app.Activity;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
+
+import com.scottyab.rootbeer.RootBeer;
 
 //public class MainActivity extends Activity {
 //    private Handler mWaitHandler = new Handler();
@@ -870,11 +873,27 @@ public class MainActivity extends Activity {
 
         Log.i(TAG, "App started. Checking permissions.");
 
+
+        //root check
+        if (isDeviceRooted()) {
+            // Step 3: Show warning and stop app
+            Toast.makeText(this, " Rooted device detected. App cannot run.", Toast.LENGTH_LONG).show();
+            finish(); // Close the app
+            return;
+        }
+
         // Start permission check
         requestNextPermission();
     }
+    // check if the device is rooted
+    private boolean isDeviceRooted() {
+        RootBeer rootBeer = new RootBeer(this);
+        return rootBeer.isRooted(); // true if rooted
+    }
 
-    // ✅ Check & Request each permission one by one
+
+
+    //  Check & Request each permission one by one
     private void requestNextPermission() {
         String[] permissionsToCheck = REQUIRED_PERMISSIONS;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { // Android 10+
@@ -897,7 +916,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ✅ Handle permission results & move to next permission
+    //  Handle permission results & move to next permission
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -918,7 +937,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ✅ Explain why permission is needed
+    //  Explain why permission is needed
     private void showPermissionRationale(final String permission) {
         new AlertDialog.Builder(this)
                 .setTitle("Permission Required")
@@ -931,7 +950,7 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    // ✅ Merge required & optional permissions
+    //  Merge required & optional permissions
     private String[] concatArrays(String[] arr1, String[] arr2) {
         String[] result = new String[arr1.length + arr2.length];
         System.arraycopy(arr1, 0, result, 0, arr1.length);
@@ -939,7 +958,7 @@ public class MainActivity extends Activity {
         return result;
     }
 
-    // ✅ Start splash screen if all permissions granted
+    //  Start splash screen if all permissions granted
     private void startSplashScreen() {
         Log.i(TAG, "Starting splash screen.");
         startActivity(new Intent(MainActivity.this, LoginActivity.class));
