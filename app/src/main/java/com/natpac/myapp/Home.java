@@ -14510,9 +14510,15 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
             public void onClick(View v) {
                 String radius = editTextRadius.getText().toString();
                 if (!radius.isEmpty()) {
-                    saveRadiusToSharedPreferences(radius);
-                    alertDialog.dismiss();
-                    fetchApprovedKmlFiles();
+                    int radiusVal = Integer.parseInt(radius);
+                    if (radiusVal > 2000) {
+                        editTextRadius.setError("Please enter a valid radius less than 2000 KM");
+                    }
+                    else {
+                        saveRadiusToSharedPreferences(radius);
+                        alertDialog.dismiss();
+                        fetchApprovedKmlFiles();
+                    }
                 } else {
                     editTextRadius.setError("Please enter a radius");
                 }

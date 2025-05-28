@@ -38,10 +38,10 @@
     <string name="menu_send">Send</string>
     <string name="number_of_satelites">Number of Satellites: ?</string>
     <string name="login_email_hint">Email</string>
-    <string name="login_password_hint">Password</string>
+    <string name="login_password_hint">Password(8-16 chars of uppercase,lowercase,number,symbol)</string>
     <string name="mproject_list">Project List</string>
     <string name="global_track">Global Track</string>
-    <string name="Version">Version 1.0.15</string>
+    <string name="Version">Version 1.0.16</string>
     <string name="log_out">Log Out</string>
     <string name="create_new_project">Create New Project</string>
     <string name="open_project">Open Project</string>
