@@ -92,7 +92,7 @@
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/editTextPassword"
                             style="@style/modifiedEditText"
-                            android:hint="@string/login_password_hint"
+                            android:hint="@string/register_password_hint"
                             android:maxLines="2"
                             android:inputType="textPassword"/>
                     </com.google.android.material.textfield.TextInputLayout>
