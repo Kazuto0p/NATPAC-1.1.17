@@ -297,6 +297,17 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 20/jun/25
+        //  Check if user is logged in
+        if (!SaveSharedPreference.getLoggedStatus(getApplicationContext())) {
+            // Not logged in → go to login screen
+            Intent intent = new Intent(Home.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish(); // stop loading Home
+            return;
+        }
+
         Log.i(Constants.TAG, "onCreate");
         result1[0] = "";
         resultc[0] = "";

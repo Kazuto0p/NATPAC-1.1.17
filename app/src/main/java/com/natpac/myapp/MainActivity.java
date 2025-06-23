@@ -843,6 +843,8 @@ import com.scottyab.rootbeer.RootBeer;
 
 //new 14/3/25
 
+
+
 public class MainActivity extends Activity {
 
     private static final int PERMISSION_REQUEST_CODE = 124;
@@ -871,6 +873,14 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+
+        //  Add root detection here
+        if (RootCheckUtil.isDeviceRooted(this)) {
+            Toast.makeText(this, " This device is rooted or unsafe. App will exit.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
         Log.i(TAG, "App started. Checking permissions.");
 
 
@@ -890,7 +900,15 @@ public class MainActivity extends Activity {
         RootBeer rootBeer = new RootBeer(this);
         return rootBeer.isRooted(); // true if rooted
     }
+    @Override
+    protected void onResume() {
+        super.onResume();
 
+        if (RootCheckUtil.isDeviceRooted(this)) {
+            Toast.makeText(this, " Rooted or unsafe device detected. App closing.", Toast.LENGTH_LONG).show();
+            finish();
+        }
+    }
 
 
     //  Check & Request each permission one by one

@@ -6,7 +6,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.Patterns;
 import android.view.ActionMode;
@@ -94,6 +97,43 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onDestroyActionMode(ActionMode mode) {
             }
+        });
+
+
+        // 20/jun/25
+        //  Completely block long-press to disable paste
+        pass_word.setOnLongClickListener(v -> true);
+
+        //  Prevent long pasted text using input filter (optional security)
+        pass_word.setFilters(new InputFilter[]{
+                (source, start, end, dest, dstart, dend) -> {
+                    //  block pasted strings longer than 50 characters
+                    if ((end - start) > 50) return "";
+                    return null;
+                }
+        });
+
+
+        // Detect and block pasted text via keyboard (like Gboard)
+        pass_word.addTextChangedListener(new TextWatcher() {
+            private String lastText = "";
+
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                lastText = s.toString();
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                // Detect paste: sudden insert of more than 1 character
+                if (count > 1) {
+                    pass_word.setText(lastText);  // Undo the paste
+                    pass_word.setSelection(lastText.length()); // Move cursor to end
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
         });
 
 
