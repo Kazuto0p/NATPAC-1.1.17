@@ -68,6 +68,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:importantForAutofill="noExcludeDescendants"
+                        android:inputType="number"
+                        android:digits="0123456789"
+                        android:maxLength="10"
                         android:text="" />
 
 
@@ -274,6 +277,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:importantForAutofill="noExcludeDescendants"
+                        android:inputType="number"
+                        android:digits="0123456789"
+                        android:maxLength="3"
                         android:textSize="14sp">
 
                         <requestFocus />
@@ -376,6 +382,9 @@
                         android:layout_width="60dp"
                         android:layout_height="wrap_content"
                         android:importantForAutofill="noExcludeDescendants"
+                        android:inputType="number"
+                        android:digits="0123456789"
+                        android:maxLength="3"
                         android:textSize="14sp">
 
 
