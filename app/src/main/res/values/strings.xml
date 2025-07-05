@@ -42,7 +42,7 @@
     <string name="register_password_hint">Password(8-16 chars upper-lower case,number,symbol)</string>
     <string name="mproject_list">Project List</string>
     <string name="global_track">Global Track</string>
-    <string name="Version">Version 1.0.19</string>
+    <string name="Version">Version 1.0.20</string>
     <string name="log_out">Log Out</string>
     <string name="create_new_project">Create New Project</string>
     <string name="open_project">Open Project</string>

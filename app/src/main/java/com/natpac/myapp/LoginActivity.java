@@ -16,6 +16,7 @@ import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.Toast;
 import android.widget.TextView;
@@ -56,6 +57,9 @@ public class LoginActivity extends AppCompatActivity {
         // Disable clipboard for password  to prevent hijacking
         pass_word.setLongClickable(false);
         pass_word.setTextIsSelectable(false);
+
+        pass_word.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pass_word.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
 
         pass_word.setCustomInsertionActionModeCallback(new ActionMode.Callback() {
             @Override
@@ -115,28 +119,59 @@ public class LoginActivity extends AppCompatActivity {
 
 
         // Detect and block pasted text via keyboard (like Gboard)
+//        pass_word.addTextChangedListener(new TextWatcher() {
+//            private String lastText = "";
+//
+//            @Override
+//            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+//                lastText = s.toString();
+//            }
+//
+//            @Override
+//            public void onTextChanged(CharSequence s, int start, int before, int count) {
+//                // Detect paste: sudden insert of more than 1 character
+//                if (count > 1) {
+//                    pass_word.setText(lastText);  // Undo the paste
+//                    pass_word.setSelection(lastText.length()); // Move cursor to end
+//                }
+//            }
+//
+//            @Override
+//            public void afterTextChanged(Editable s) {}
+//        });
+
         pass_word.addTextChangedListener(new TextWatcher() {
             private String lastText = "";
+            private boolean isRestoring = false;
 
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                lastText = s.toString();
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                // Detect paste: sudden insert of more than 1 character
-                if (count > 1) {
-                    pass_word.setText(lastText);  // Undo the paste
-                    pass_word.setSelection(lastText.length()); // Move cursor to end
+                if (!isRestoring) {
+                    lastText = s.toString();
                 }
             }
 
             @Override
-            public void afterTextChanged(Editable s) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (isRestoring) return;
+
+                if (Math.abs(s.length() - lastText.length()) > 1) {
+                    isRestoring = true;
+                    try {
+                        pass_word.setText(lastText);
+                        pass_word.setSelection(lastText.length());
+                    } catch (Exception e) {
+                        Log.e("TextRestore", "MIUI Paste Crash Prevented: " + e.getMessage());
+                    }
+                    isRestoring = false;
+                } else {
+                    lastText = s.toString();
+                }
+            }
         });
-
-
 
         mAuth = FirebaseAuth.getInstance();
         firebaseFirestore = FirebaseFirestore.getInstance();
