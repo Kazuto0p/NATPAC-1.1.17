@@ -14,7 +14,12 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 
+import com.google.android.play.core.integrity.IntegrityManager;
+import com.google.android.play.core.integrity.IntegrityManagerFactory;
+import com.google.android.play.core.integrity.IntegrityTokenRequest;
 import com.scottyab.rootbeer.RootBeer;
+
+import java.util.UUID;
 
 //public class MainActivity extends Activity {
 //    private Handler mWaitHandler = new Handler();
@@ -892,6 +897,9 @@ public class MainActivity extends Activity {
             return;
         }
 
+        // Play Integrity check
+        checkPlayIntegrity();
+
         // Start permission check
         requestNextPermission();
     }
@@ -910,6 +918,29 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    private void checkPlayIntegrity() {
+        IntegrityManager integrityManager = IntegrityManagerFactory.create(this);
+        String nonce = UUID.randomUUID().toString(); // Secure random string
+        long cloudProjectNumber = 802590188226L; // Replace with your GCP project number
+
+        IntegrityTokenRequest request = IntegrityTokenRequest.builder()
+                .setNonce(nonce)
+                .setCloudProjectNumber(cloudProjectNumber)
+                .build();
+
+        integrityManager.requestIntegrityToken(request)
+                .addOnSuccessListener(response -> {
+                    String integrityToken = response.token();
+                    Log.i(TAG, "Play Integrity token received successfully.");
+                    // You can verify token on your backend server
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Failed to get Play Integrity token: " + e.getMessage());
+                    Toast.makeText(this, "Device integrity check failed.", Toast.LENGTH_LONG).show();
+                    finish();
+                });
+    }
 
     //  Check & Request each permission one by one
     private void requestNextPermission() {

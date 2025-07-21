@@ -8,6 +8,7 @@ import com.scottyab.rootbeer.RootBeer;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
 import java.io.InputStreamReader;
 import java.net.Socket;
 import java.util.List;
@@ -20,6 +21,7 @@ public class RootCheckUtil {
                     || detectMagiskFiles()
                     || detectSuspiciousProcesses(context)
                     || isFridaDetected()
+                    || isTracerPidDetected()
                     || isEmulator();
         }
 
@@ -116,6 +118,22 @@ public class RootCheckUtil {
                 return false;
             }
         }
+
+    private static boolean isTracerPidDetected() {
+        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/status"))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("TracerPid:")) {
+                    String pid = line.split(":")[1].trim();
+                    if (!"0".equals(pid)) {
+                        Log.w("RootCheckUtil", "TracerPid active: " + pid);
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
 
         private static boolean isEmulator() {
             return Build.FINGERPRINT.startsWith("generic")
