@@ -109,15 +109,59 @@ public class RootCheckUtil {
             return false;
         }
 
-        public static boolean isFridaDetected() {
-            try {
-                new Socket("127.0.0.1", 27042).close(); // Frida default port
-                Log.w("RootCheckUtil", "Frida server detected on port 27042");
-                return true;
-            } catch (Exception e) {
-                return false;
-            }
+
+    public static boolean isFridaDetected() {
+        return detectFridaPort() || isFridaClassPresent() || checkFridaLibraries() || detectFridaEnvVars();
+    }
+
+    private static boolean detectFridaPort() {
+        try {
+            new Socket("127.0.0.1", 27042).close(); // Frida default port
+            Log.w("RootCheckUtil", "Frida server detected on port 27042");
+            return true;
+        } catch (Exception ignored) {
+            return false;
         }
+    }
+
+    private static boolean isFridaClassPresent() {
+        try {
+            Class.forName("re.frida.Server");
+            Log.w("RootCheckUtil", "Frida class detected in memory");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
+    private static boolean checkFridaLibraries() {
+        String[] suspiciousLibs = {"frida-agent", "libfrida", "gum-js-loop"};
+        try {
+            BufferedReader reader = new BufferedReader(
+                    new FileReader("/proc/" + android.os.Process.myPid() + "/maps"));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                for (String lib : suspiciousLibs) {
+                    if (line.contains(lib)) {
+                        Log.w("RootCheckUtil", "Frida native library detected: " + lib);
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private static boolean detectFridaEnvVars() {
+        try {
+            String env = System.getenv("FRIDA");
+            if (env != null) {
+                Log.w("RootCheckUtil", "Frida environment variable detected: " + env);
+                return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
 
     private static boolean isTracerPidDetected() {
         try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/status"))) {
