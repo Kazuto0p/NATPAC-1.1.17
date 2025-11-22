@@ -113,8 +113,8 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
-    implementation("com.scottyab:rootbeer-lib:0.1.0")
+    implementation("com.scottyab:rootbeer-lib:0.1.1")
 
-    implementation("com.google.android.play:integrity:1.3.0")
+    implementation("com.google.android.play:integrity:1.6.0")
 
 }
