@@ -29,6 +29,30 @@
 # Keep your custom root detection utility class
 -keep class com.natpac.myapp.RootCheckUtil { *; }
 
+-keep class android.Manifest$permission { *; }
+
+########## XMLBEANS FIX ##########
+# Keep XMLBeans classes
+-keep class org.apache.xmlbeans.** { *; }
+
+# Keep obfuscated XMLBeans-generated code packages
+-keep class e9.** { *; }
+-keep class o8.** { *; }
+-keep class t9.** { *; }
+-keep class a9.** { *; }
+
+# Keep XMLBeans compiled schema resources
+-keepresourcefiles **/*.xsb
+-keepresourcefiles **/index.xsb
+-keepresourcefiles **/schema/**.xsb
+
+# Keep XMLBeans runtime-required attributes
+-keepattributes *Annotation*
+-keepattributes EnclosingMethod
+-keepattributes Signature
+-keepattributes InnerClasses
+##################################
+
 # Keep native method references (important for RootBeer and NDK)
 -keepclasseswithmembernames class * {
     native <methods>;
