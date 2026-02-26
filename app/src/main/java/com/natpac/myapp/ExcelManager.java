@@ -263,17 +263,20 @@ public class ExcelManager {
     public void exportExcelProject(String projectName){
         Log.i(Constants.TAG, "save excel sheets");
         try{
-            if (workbook !=  null){
-                File outFile = new File(Utils.getDefaultPathForAndroid("") + "/" + projectName + "_excel.xlsx");
-
-                FileOutputStream outputStream = new FileOutputStream(outFile.getAbsolutePath());
-                workbook.write(outputStream);
-
-                outputStream.flush();
-                outputStream.close();
-                workbook = null;
+            if (workbook == null) {
+                setupNewSheets();
+            }
+            File outFile = new File(Utils.getDefaultPathForAndroid("") + "/" + projectName + "_excel.xlsx");
+            File parent = outFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
             }
 
+            FileOutputStream outputStream = new FileOutputStream(outFile.getAbsolutePath());
+            workbook.write(outputStream);
+
+            outputStream.flush();
+            outputStream.close();
         }catch (Exception e) {
             e.printStackTrace();
         }

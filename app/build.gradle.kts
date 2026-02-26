@@ -13,8 +13,8 @@ android {
         applicationId = "com.natpac.myapp"
         minSdk = 29
         targetSdk = 35
-        versionCode = 21
-        versionName = "1.0.21"
+        versionCode = 115
+        versionName = "1.1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

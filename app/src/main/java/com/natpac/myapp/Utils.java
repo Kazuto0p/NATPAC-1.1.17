@@ -2,12 +2,14 @@ package com.natpac.myapp;
 
 import android.os.Environment;
 import android.util.Log;
+import android.content.Context;
 
 import org.osmdroid.util.GeoPoint;
 
 import java.io.File;
 
 public class Utils {
+    private static File appKmlDir = null;
 
     public static String stripExtension(final String s)
     {
@@ -19,8 +21,28 @@ public class Utils {
         return new GeoPoint(lttemp, lngtemp);
 
     }
+    public static void initStorageDir(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            File base = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (base != null) {
+                File kmlPath = new File(base, "kml");
+                if (!kmlPath.exists()) {
+                    kmlPath.mkdirs();
+                }
+                appKmlDir = kmlPath;
+            }
+        } catch (Exception e) {
+            Log.i("Utils", "Could not init app storage dir", e);
+        }
+    }
     public static File getDefaultPathForAndroid(String fileName) {
-            File kmlpath = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),"kml");
+            File kmlpath = appKmlDir;
+            if (kmlpath == null) {
+                kmlpath = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),"kml");
+            }
             try{
                 if (! kmlpath.exists()) {
                     kmlpath.mkdirs();

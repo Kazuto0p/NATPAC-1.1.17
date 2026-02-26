@@ -1,18 +1,19 @@
 package com.natpac.myapp;
 
-
-
-
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.Context;
+import android.content.ContentValues;
+import android.content.ClipData;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -25,6 +26,7 @@ import android.location.GnssStatus;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.MediaScannerConnection;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
@@ -33,6 +35,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.preference.PreferenceManager;
+import android.provider.OpenableColumns;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.InputType;
@@ -73,6 +76,10 @@ import androidx.core.content.FileProvider;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
@@ -182,9 +189,8 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
     private MapView mapView;
     private Location mLastLocation;
 
-    private static Context _context;
+    private Context appContext;
     private boolean connected = false;
-    private static Home instance = new Home();
     //protected MyLocationNewOverlay mLocationOverlay;
     protected DirectedLocationOverlay myLocationOverlay;
     protected LocationManager locationManager;
@@ -242,6 +248,9 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
     List<String> imglist = new ArrayList<String>();
     List<String> imglistnew = new ArrayList<String>();
     private String pictureFilePath = "";
+    private Uri currentPhotoUri = null;
+    private ActivityResultLauncher<Intent> cameraLauncher;
+    private ActivityResultLauncher<Uri> takePictureLauncher;
     private FirebaseStorage firebaseStorage;
     private String deviceIdentifier;
     View promptsViewc, promptsViewrcs;
@@ -300,6 +309,7 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         
 
         Log.i(Constants.TAG, "onCreate");
+        Utils.initStorageDir(getApplicationContext());
         result1[0] = "";
         resultc[0] = "";
 
@@ -333,6 +343,37 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         LayoutInflater inflater = (LayoutInflater) getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         View v = inflater.inflate(R.layout.activity_home, null);
         setContentView(v);
+        cameraLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                new ActivityResultCallback<ActivityResult>() {
+                    @Override
+                    public void onActivityResult(ActivityResult result) {
+                        Log.i(Constants.TAG, "Camera result (intent): code=" + result.getResultCode());
+                        if (result.getResultCode() == Activity.RESULT_OK) {
+                            handleCameraResult();
+                            return;
+                        }
+                        if (currentPhotoUri != null) {
+                            Log.i(Constants.TAG, "Camera result canceled; proceeding with output uri");
+                            handleCameraResult();
+                            return;
+                        }
+                        cleanupFailedCapture();
+                    }
+                });
+        takePictureLauncher = registerForActivityResult(
+                new ActivityResultContracts.TakePicture(),
+                new ActivityResultCallback<Boolean>() {
+                    @Override
+                    public void onActivityResult(Boolean success) {
+                        Log.i(Constants.TAG, "Camera result (TakePicture): success=" + success);
+                        if (success == null || !success) {
+                            cleanupFailedCapture();
+                            return;
+                        }
+                        handleCameraResult();
+                    }
+                });
         mapView = findViewById(R.id.mapview);
 
 
@@ -419,7 +460,7 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
         //setContentView(R.layout.activity_home);
 
-        _context = this;
+        appContext = getApplicationContext();
 
 
         MAPBOXSATELLITELABELLED = new MapBoxTileSource("MapBoxSatelliteLabelled", 1, 19, 256, ".png");
@@ -429,27 +470,10 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
 
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-
-
-//        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-//                != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this,
-//                Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-//
-//            return;
-//        }
-
-        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, MINIMUM_TIME_BETWEEN_UPDATES,
-                MINIMUM_DISTANCE_CHANGE_FOR_UPDATES, this);
-
         myLocationOverlay = new DirectedLocationOverlay(Home.this);
 
         //19/3/25
         mapView.getOverlays().add(myLocationOverlay); // Fix for overlay being null
-
-        // Initialize location manager
-        locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, MINIMUM_TIME_BETWEEN_UPDATES,
-                MINIMUM_DISTANCE_CHANGE_FOR_UPDATES, this);
 
         // Ensure GPS location is not null before using it
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -457,6 +481,9 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                 Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
+
+        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, MINIMUM_TIME_BETWEEN_UPDATES,
+                MINIMUM_DISTANCE_CHANGE_FOR_UPDATES, this);
 
         Location lastKnownLocation = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
         if (lastKnownLocation != null) {
@@ -1011,6 +1038,10 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                 boolean isOneProviderEnabled = startLocationUpdates();
                 //myLocationOverlay.setEnabled(isOneProviderEnabled);
                 if (isOneProviderEnabled) {
+                    if (ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                            && ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        return;
+                    }
                     currlocation = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
                 }
 
@@ -1562,11 +1593,11 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                     // Get location manager
                     LocationManager locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
 
-                    // Check for permissions
-//                    if (ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
-//                            && ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-//                        return;
-//                    }
+                    if (ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                            && ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        Toast.makeText(Home.this, "Location permission required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
 
                     // Get the last known location
                     Location location = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
@@ -1807,6 +1838,11 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 //                                            return;
 //                                        }
 
+                                        if (ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                                                && ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                                            Toast.makeText(Home.this, "Location permission required", Toast.LENGTH_SHORT).show();
+                                            return;
+                                        }
                                         Location locationrcs = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
 
                                         if (locationrcs != null) {
@@ -1844,6 +1880,11 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 //                                            return;
 //                                        }
 
+                                        if (ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                                                && ActivityCompat.checkSelfPermission(Home.this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                                            Toast.makeText(Home.this, "Location permission required", Toast.LENGTH_SHORT).show();
+                                            return;
+                                        }
                                         Location locationrcs = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
 
                                         if (locationrcs != null) {
@@ -1980,6 +2021,191 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private void handleCameraResult() {
+        try {
+            Log.i(Constants.TAG, "REQUEST_PICTURE_CAPTURE");
+            Uri capturedUri = currentPhotoUri;
+            if (pictureFilePath != null && !pictureFilePath.trim().isEmpty()) {
+                File capturedFile = new File(pictureFilePath);
+                if (!capturedFile.exists() || capturedFile.length() == 0) {
+                    Log.i(Constants.TAG, "Photo file missing or empty: " + pictureFilePath);
+                    Toast.makeText(this, "Photo capture failed. Please retake photo.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                capturedUri = Uri.fromFile(capturedFile);
+            }
+            if (capturedUri == null) {
+                Toast.makeText(this, "Photo capture failed. Please retake photo.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Log.i(Constants.TAG, "Photo capture uri=" + capturedUri + " photo_status=" + photo_status + " imglist=" + imglist.size());
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && "file".equalsIgnoreCase(capturedUri.getScheme())) {
+                MediaScannerConnection.scanFile(
+                        this,
+                        new String[]{capturedUri.getPath()},
+                        new String[]{"image/jpeg"},
+                        null
+                );
+            }
+            if (camb != null) {
+                camb.hide();
+            }
+            imglist.add(capturedUri.toString());
+            Log.i(Constants.TAG, "Photo preview add: imglist=" + imglist.size() + " last=" + capturedUri);
+            if (photo_status == 0) {
+                if (image != null) {
+                    image.setVisibility(View.VISIBLE);
+                    image.setImageURI(capturedUri);
+                }
+                if (btn_add_photo != null) {
+                    btn_add_photo.setVisibility(View.VISIBLE);
+                }
+            } else if (photo_status == 1 && imglist.size() >= 1) {
+                if (image != null) {
+                    image.setVisibility(View.GONE);
+                }
+                if (image1 != null) {
+                    image1.setVisibility(View.VISIBLE);
+                    image1.setImageURI(Uri.parse(imglist.get(0)));
+                }
+                if (image2 != null) {
+                    image2.setVisibility(View.VISIBLE);
+                    image2.setImageURI(capturedUri);
+                }
+                if (btn_add_photo != null) {
+                    btn_add_photo.setVisibility(View.VISIBLE);
+                }
+
+            } else if (photo_status == 2 && imglist.size() >= 2) {
+                if (image != null) {
+                    image.setVisibility(View.GONE);
+                }
+                if (image1 != null) {
+                    image1.setVisibility(View.VISIBLE);
+                    image1.setImageURI(Uri.parse(imglist.get(0)));
+                }
+                if (image2 != null) {
+                    image2.setVisibility(View.VISIBLE);
+                    image2.setImageURI(Uri.parse(imglist.get(1)));
+                }
+                if (image3 != null) {
+                    image3.setVisibility(View.VISIBLE);
+                    image3.setImageURI(capturedUri);
+                }
+                if (btn_add_photo != null) {
+                    btn_add_photo.setVisibility(View.VISIBLE);
+                }
+            } else if (photo_status == 3 && imglist.size() >= 3) {
+                if (image != null) {
+                    image.setVisibility(View.GONE);
+                }
+                if (image1 != null) {
+                    image1.setVisibility(View.VISIBLE);
+                    image1.setImageURI(Uri.parse(imglist.get(0)));
+                }
+                if (image2 != null) {
+                    image2.setVisibility(View.VISIBLE);
+                    image2.setImageURI(Uri.parse(imglist.get(1)));
+                }
+                if (image3 != null) {
+                    image3.setVisibility(View.VISIBLE);
+                    image3.setImageURI(Uri.parse(imglist.get(2)));
+                }
+                if (image4 != null) {
+                    image4.setVisibility(View.VISIBLE);
+                    image4.setImageURI(capturedUri);
+                }
+                if (btn_add_photo != null) {
+                    btn_add_photo.setVisibility(View.VISIBLE);
+                }
+            } else if (photo_status == 4 && imglist.size() >= 4) {
+                if (image != null) {
+                    image.setVisibility(View.GONE);
+                }
+                if (image1 != null) {
+                    image1.setVisibility(View.VISIBLE);
+                    image1.setImageURI(Uri.parse(imglist.get(0)));
+                }
+                if (image2 != null) {
+                    image2.setVisibility(View.VISIBLE);
+                    image2.setImageURI(Uri.parse(imglist.get(1)));
+                }
+                if (image3 != null) {
+                    image3.setVisibility(View.VISIBLE);
+                    image3.setImageURI(Uri.parse(imglist.get(2)));
+                }
+                if (image4 != null) {
+                    image4.setVisibility(View.VISIBLE);
+                    image4.setImageURI(Uri.parse(imglist.get(3)));
+                }
+                if (image5 != null) {
+                    image5.setVisibility(View.VISIBLE);
+                    image5.setImageURI(capturedUri);
+                }
+                if (btn_add_photo != null) {
+                    btn_add_photo.setVisibility(View.GONE);
+                }
+            } else if (btn_add_photo != null) {
+                btn_add_photo.setVisibility(View.GONE);
+            }
+            ++photo_status;
+            Log.i(Constants.TAG, "Photo preview updated: photo_status=" + photo_status);
+        } catch (Exception e) {
+            Log.e(Constants.TAG, "Photo result handling failed", e);
+            Toast.makeText(this, "Photo saved, but preview failed. Please continue.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void cleanupFailedCapture() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && currentPhotoUri != null) {
+            try {
+                getContentResolver().delete(currentPhotoUri, null, null);
+            } catch (Exception e) {
+                Log.i(Constants.TAG, "Failed to cleanup pending photo", e);
+            }
+        }
+        currentPhotoUri = null;
+    }
+
+    private boolean isCapturedPhotoAvailable() {
+        Uri uri = currentPhotoUri;
+        if (uri == null && pictureFilePath != null && !pictureFilePath.trim().isEmpty()) {
+            uri = Uri.fromFile(new File(pictureFilePath));
+        }
+        if (uri == null) {
+            return false;
+        }
+        try {
+            AssetFileDescriptor afd = getContentResolver().openAssetFileDescriptor(uri, "r");
+            if (afd != null) {
+                long len = afd.getLength();
+                afd.close();
+                if (len > 0) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        InputStream in = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in != null) {
+                byte[] buf = new byte[8];
+                int read = in.read(buf);
+                return read > 0;
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        return false;
     }
 
     //Function to generate Excel worksheet to store point details
@@ -2179,71 +2405,46 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
     //startActivityForResult() will invoke this function after capturing photo and browsing file
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        //for PICTURE CAPTURE
-        if (requestCode == REQUEST_PICTURE_CAPTURE && resultCode == RESULT_OK) {
-            Log.i(Constants.TAG, "REQUEST_PICTURE_CAPTURE");
-            Log.i(Constants.TAG, pictureFilePath);
-            camb.hide();
-            btn_add_photo.setVisibility(View.VISIBLE);
-            imglist.add(pictureFilePath);
-            File imgFile = new File(pictureFilePath);
-            if (imgFile.exists()) {
-                if (photo_status == 0) {
-                    image.setVisibility(View.VISIBLE);
-                    image.setImageURI(Uri.fromFile(imgFile));
-                } else if (photo_status == 1) {
-                    image.setVisibility(View.GONE);
-                    File imgFile0 = new File(imglist.get(0));
-                    image1.setVisibility(View.VISIBLE);
-                    image1.setImageURI(Uri.fromFile(imgFile0));
-                    image2.setVisibility(View.VISIBLE);
-                    image2.setImageURI(Uri.fromFile(imgFile));
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_PICTURE_CAPTURE) {
+            Log.i(Constants.TAG, "Camera result (legacy): code=" + resultCode);
+            if (resultCode == RESULT_OK) {
+                handleCameraResult();
+                return;
+            }
+            if (currentPhotoUri != null) {
+                Log.i(Constants.TAG, "Legacy camera canceled; proceeding with output uri");
+                handleCameraResult();
+                return;
+            }
+            cleanupFailedCapture();
+        } else if (requestCode == PICKFILE_RESULT_CODE && resultCode == RESULT_OK && data != null) {
+            Log.i(Constants.TAG, "PICKFILE_RESULT_CODE");
 
-                } else if (photo_status == 2) {
-                    image.setVisibility(View.GONE);
-                    File imgFile0 = new File(imglist.get(0));
-                    image1.setVisibility(View.VISIBLE);
-                    image1.setImageURI(Uri.fromFile(imgFile0));
-                    File imgFile1 = new File(imglist.get(1));
-                    image2.setVisibility(View.VISIBLE);
-                    image2.setImageURI(Uri.fromFile(imgFile1));
-                    image3.setVisibility(View.VISIBLE);
-                    image3.setImageURI(Uri.fromFile(imgFile));
-                } else if (photo_status == 3) {
-                    image.setVisibility(View.GONE);
-                    File imgFile0 = new File(imglist.get(0));
-                    image1.setVisibility(View.VISIBLE);
-                    image1.setImageURI(Uri.fromFile(imgFile0));
-                    File imgFile1 = new File(imglist.get(1));
-                    image2.setVisibility(View.VISIBLE);
-                    image2.setImageURI(Uri.fromFile(imgFile1));
-                    File imgFile2 = new File(imglist.get(2));
-                    image3.setVisibility(View.VISIBLE);
-                    image3.setImageURI(Uri.fromFile(imgFile2));
-                    image4.setVisibility(View.VISIBLE);
-                    image4.setImageURI(Uri.fromFile(imgFile));
-                } else if (photo_status == 4) {
-                    image.setVisibility(View.GONE);
-                    File imgFile0 = new File(imglist.get(0));
-                    image1.setVisibility(View.VISIBLE);
-                    image1.setImageURI(Uri.fromFile(imgFile0));
-                    File imgFile1 = new File(imglist.get(1));
-                    image2.setVisibility(View.VISIBLE);
-                    image2.setImageURI(Uri.fromFile(imgFile1));
-                    File imgFile2 = new File(imglist.get(2));
-                    image3.setVisibility(View.VISIBLE);
-                    image3.setImageURI(Uri.fromFile(imgFile2));
-                    File imgFile3 = new File(imglist.get(3));
-                    image4.setVisibility(View.VISIBLE);
-                    image4.setImageURI(Uri.fromFile(imgFile3));
-                    image5.setVisibility(View.VISIBLE);
-                    image5.setImageURI(Uri.fromFile(imgFile));
-                    btn_add_photo.setVisibility(View.GONE);
+            // Reset state
+            resetOnProjectChange();
+
+            String Fpath = data.getData().getPath(); // Get the file path from the intent
+            if (Fpath != null) {
+                File file1 = new File(Fpath);
+                if (file1.getPath().endsWith(".kml") || file1.getPath().endsWith(".kmz") || file1.getPath().endsWith(".json")) {
+                    String strFileName = file1.getName();
+                    String strFileName2 = strFileName.replaceAll("%20", " "); // Replace URL encoding spaces
+
+                    Log.i(Constants.TAG, strFileName2);
+                    filename = strFileName2;
+
+                    if (file1.getPath().endsWith(".kml")) {
+                        handleKmlFile(file1, strFileName2);
+                    } else if (file1.getPath().endsWith(".kmz")) {
+                        handleKmzFile(file1, strFileName2);
+                    } else if (file1.getPath().endsWith(".json")) {
+                        handleJsonFile(file1, strFileName2);
+                    }
                 } else {
-                    btn_add_photo.setVisibility(View.GONE);
+                    Toast.makeText(Home.this, "Invalid file name..", Toast.LENGTH_LONG).show();
+                    alertDialogst.show();
                 }
-                ++photo_status;
-
             }
         }
 
@@ -2553,14 +2754,10 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         //return false;
     }
 
-    private static Home getInstance(Context ctx) {
-        _context = ctx.getApplicationContext();
-        return instance;
-    }
-
     private boolean isOnline() {
         Log.i(Constants.TAG, "isOnline");
-        ConnectivityManager connectivity = (ConnectivityManager) _context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        Context context = appContext != null ? appContext : getApplicationContext();
+        ConnectivityManager connectivity = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
         try {
             NetworkInfo info = connectivity.getActiveNetworkInfo();
             connected = info != null && info.isAvailable() &&
@@ -2583,7 +2780,7 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
             case MY_CAMERA_REQUEST_CODE: {
 
-                if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
 
                     Toast.makeText(this, "camera permission granted, Please retake photo", Toast.LENGTH_LONG).show();
 
@@ -2593,6 +2790,7 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
                 }
 
+                break;
             }
             case MULTIPLE_PERMISSION_REQUEST_CODE: {
                 if (grantResults.length > 0) {
@@ -2611,7 +2809,7 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                 } else {
                     Toast.makeText(this, "Cant load maps without all the permissions granted", Toast.LENGTH_SHORT).show();
                 }
-                return;
+                break;
             }
 
         }
@@ -6604,8 +6802,14 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         mKmlDocument.mKmlRoot.add(kmlPoint);
         //new KMLGeocodingTask().execute((KmlPlacemark)kmlPoint);
         for (int i = 0; i < imglistnew.size(); i++) {
-            newimgname = newimgname + "<img style=\"width:300px\" src=\"" + imglistnew.get(i) + "\"/><br><br>";
-            excelimgname = excelimgname + " " + imglistnew.get(i);
+            String imgRef = imglistnew.get(i);
+            Uri imgUri = resolveImageUri(imgRef);
+            if (imgUri != null) {
+                String imgSrc = imgUri.toString();
+                newimgname = newimgname + "<img style=\"width:300px\" src=\"" + imgSrc + "\"/><br><br>";
+                Log.i(Constants.TAG, "Marker img src: " + imgSrc);
+            }
+            excelimgname = excelimgname + " " + imgRef;
         }
         Log.i(Constants.TAG, imgname);
         kmlPoint.mId = tmp;
@@ -6656,6 +6860,8 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         //clearSheet1Points();
         Marker marker = new Marker(mapView);
         marker.setId(tmp);
+        // Auto-export and upload after each point
+        uploadExcelWorkbook();
         marker.setPosition(position);
         //marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         marker.setAnchor(0.5f, 0.5f);
@@ -6721,9 +6927,10 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                 //To display the point details with images as a table
                 if (finalPhoto_status == 1) {
                     viewimage.setVisibility(View.VISIBLE);
-                    File imgFile0 = Utils.getDefaultPathForAndroid(finalImglist.get(0));
-                    //new File("/storage/emulated/0/kml/" + finalImglist.get(0));
-                    viewimage.setImageURI(Uri.fromFile(imgFile0));
+                    Uri imgUri0 = resolveImageUri(finalImglist.get(0));
+                    if (imgUri0 != null) {
+                        viewimage.setImageURI(imgUri0);
+                    }
                     viewimage1.setVisibility(View.GONE);
                     viewimage2.setVisibility(View.GONE);
                     viewimage3.setVisibility(View.GONE);
@@ -6731,62 +6938,90 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                     viewimage5.setVisibility(View.GONE);
                 } else if (finalPhoto_status == 2) {
                     viewimage.setVisibility(View.GONE);
-                    File imgFile0 = Utils.getDefaultPathForAndroid(finalImglist.get(0));
                     viewimage1.setVisibility(View.VISIBLE);
-                    viewimage1.setImageURI(Uri.fromFile(imgFile0));
-                    File imgFile1 = Utils.getDefaultPathForAndroid(finalImglist.get(1));
+                    Uri imgUri0 = resolveImageUri(finalImglist.get(0));
+                    if (imgUri0 != null) {
+                        viewimage1.setImageURI(imgUri0);
+                    }
+                    Uri imgUri1 = resolveImageUri(finalImglist.get(1));
                     viewimage2.setVisibility(View.VISIBLE);
-                    viewimage2.setImageURI(Uri.fromFile(imgFile1));
+                    if (imgUri1 != null) {
+                        viewimage2.setImageURI(imgUri1);
+                    }
                     viewimage3.setVisibility(View.GONE);
                     viewimage4.setVisibility(View.GONE);
                     viewimage5.setVisibility(View.GONE);
 
                 } else if (finalPhoto_status == 3) {
                     viewimage.setVisibility(View.GONE);
-                    File imgFile0 = Utils.getDefaultPathForAndroid(finalImglist.get(0));
                     viewimage1.setVisibility(View.VISIBLE);
-                    viewimage1.setImageURI(Uri.fromFile(imgFile0));
-                    File imgFile1 = Utils.getDefaultPathForAndroid(finalImglist.get(1));
+                    Uri imgUri0 = resolveImageUri(finalImglist.get(0));
+                    if (imgUri0 != null) {
+                        viewimage1.setImageURI(imgUri0);
+                    }
+                    Uri imgUri1 = resolveImageUri(finalImglist.get(1));
                     viewimage2.setVisibility(View.VISIBLE);
-                    viewimage2.setImageURI(Uri.fromFile(imgFile1));
-                    File imgFile2 = Utils.getDefaultPathForAndroid(finalImglist.get(2));
+                    if (imgUri1 != null) {
+                        viewimage2.setImageURI(imgUri1);
+                    }
+                    Uri imgUri2 = resolveImageUri(finalImglist.get(2));
                     viewimage3.setVisibility(View.VISIBLE);
-                    viewimage3.setImageURI(Uri.fromFile(imgFile2));
+                    if (imgUri2 != null) {
+                        viewimage3.setImageURI(imgUri2);
+                    }
                     viewimage4.setVisibility(View.GONE);
                     viewimage5.setVisibility(View.GONE);
                 } else if (finalPhoto_status == 4) {
                     viewimage.setVisibility(View.GONE);
-                    File imgFile0 = Utils.getDefaultPathForAndroid(finalImglist.get(0));
                     viewimage1.setVisibility(View.VISIBLE);
-                    viewimage1.setImageURI(Uri.fromFile(imgFile0));
-                    File imgFile1 = Utils.getDefaultPathForAndroid(finalImglist.get(1));
+                    Uri imgUri0 = resolveImageUri(finalImglist.get(0));
+                    if (imgUri0 != null) {
+                        viewimage1.setImageURI(imgUri0);
+                    }
+                    Uri imgUri1 = resolveImageUri(finalImglist.get(1));
                     viewimage2.setVisibility(View.VISIBLE);
-                    viewimage2.setImageURI(Uri.fromFile(imgFile1));
-                    File imgFile2 = Utils.getDefaultPathForAndroid(finalImglist.get(2));
+                    if (imgUri1 != null) {
+                        viewimage2.setImageURI(imgUri1);
+                    }
+                    Uri imgUri2 = resolveImageUri(finalImglist.get(2));
                     viewimage3.setVisibility(View.VISIBLE);
-                    viewimage3.setImageURI(Uri.fromFile(imgFile2));
-                    File imgFile3 = Utils.getDefaultPathForAndroid(finalImglist.get(3));
+                    if (imgUri2 != null) {
+                        viewimage3.setImageURI(imgUri2);
+                    }
+                    Uri imgUri3 = resolveImageUri(finalImglist.get(3));
                     viewimage4.setVisibility(View.VISIBLE);
-                    viewimage4.setImageURI(Uri.fromFile(imgFile3));
+                    if (imgUri3 != null) {
+                        viewimage4.setImageURI(imgUri3);
+                    }
                     //viewimage4.setVisibility(View.GONE);
                     viewimage5.setVisibility(View.GONE);
                 } else if (finalPhoto_status == 5) {
                     viewimage.setVisibility(View.GONE);
-                    File imgFile0 = Utils.getDefaultPathForAndroid(finalImglist.get(0));
                     viewimage1.setVisibility(View.VISIBLE);
-                    viewimage1.setImageURI(Uri.fromFile(imgFile0));
-                    File imgFile1 = Utils.getDefaultPathForAndroid(finalImglist.get(1));
+                    Uri imgUri0 = resolveImageUri(finalImglist.get(0));
+                    if (imgUri0 != null) {
+                        viewimage1.setImageURI(imgUri0);
+                    }
+                    Uri imgUri1 = resolveImageUri(finalImglist.get(1));
                     viewimage2.setVisibility(View.VISIBLE);
-                    viewimage2.setImageURI(Uri.fromFile(imgFile1));
-                    File imgFile2 = Utils.getDefaultPathForAndroid(finalImglist.get(2));
+                    if (imgUri1 != null) {
+                        viewimage2.setImageURI(imgUri1);
+                    }
+                    Uri imgUri2 = resolveImageUri(finalImglist.get(2));
                     viewimage3.setVisibility(View.VISIBLE);
-                    viewimage3.setImageURI(Uri.fromFile(imgFile2));
-                    File imgFile3 = Utils.getDefaultPathForAndroid(finalImglist.get(3));
+                    if (imgUri2 != null) {
+                        viewimage3.setImageURI(imgUri2);
+                    }
+                    Uri imgUri3 = resolveImageUri(finalImglist.get(3));
                     viewimage4.setVisibility(View.VISIBLE);
-                    viewimage4.setImageURI(Uri.fromFile(imgFile3));
-                    File imgFile4 = Utils.getDefaultPathForAndroid(finalImglist.get(4));
+                    if (imgUri3 != null) {
+                        viewimage4.setImageURI(imgUri3);
+                    }
+                    Uri imgUri4 = resolveImageUri(finalImglist.get(4));
                     viewimage5.setVisibility(View.VISIBLE);
-                    viewimage5.setImageURI(Uri.fromFile(imgFile4));
+                    if (imgUri4 != null) {
+                        viewimage5.setImageURI(imgUri4);
+                    }
                     //btn_add_photo.setVisibility(View.GONE);
                 } else {
                     viewimage.setVisibility(View.GONE);
@@ -7397,14 +7632,12 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
                                                         LayoutInflater li = LayoutInflater.from(Home.this);
                                                         promptsViewc = li.inflate(R.layout.dialog_add_point, null);
-                                                        /*image=promptsViewc.findViewById(R.id.picture);
-                                                        image1=promptsViewc.findViewById(R.id.picture1);
-                                                        image2=promptsViewc.findViewById(R.id.picture2);
-                                                        image3=promptsViewc.findViewById(R.id.picture3);
-                                                        image4=promptsViewc.findViewById(R.id.picture4);
-                                                        image5=promptsViewc.findViewById(R.id.picture5);
-
-                                                         */
+                                                        image = promptsViewc.findViewById(R.id.picture);
+                                                        image1 = promptsViewc.findViewById(R.id.picture1);
+                                                        image2 = promptsViewc.findViewById(R.id.picture2);
+                                                        image3 = promptsViewc.findViewById(R.id.picture3);
+                                                        image4 = promptsViewc.findViewById(R.id.picture4);
+                                                        image5 = promptsViewc.findViewById(R.id.picture5);
                                                         Spinner spinnerp = promptsViewc.findViewById(R.id.spinnerp);
                                                         ArrayList<String> arrayList = new ArrayList<>();
                                                         arrayList.add(result);
@@ -7443,8 +7676,48 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                                                         userInput.setText(destext.trim());
 
                                                         camb = promptsViewc.findViewById(R.id.camButton);
-                                                        camb.hide();
-                                                        //btn_add_photo=promptsViewc.findViewById(R.id.btn_add_photo);
+                                                        btn_add_photo = promptsViewc.findViewById(R.id.btn_add_photo);
+                                                        resetPhotoState();
+                                                        // Load existing images into preview
+                                                        List<String> existingFiles = new ArrayList<>();
+                                                        if (imgnames.trim().contains(" ")) {
+                                                            String[] imglistsplit = imgnames.split(" ");
+                                                            for (int i = 0; i < imglistsplit.length; i++) {
+                                                                if (imglistsplit[i].contains(".jpg")
+                                                                        || imglistsplit[i].startsWith("content://")
+                                                                        || imglistsplit[i].startsWith("file://")) {
+                                                                    existingFiles.add(imglistsplit[i]);
+                                                                    imglistnew.add(imglistsplit[i]);
+                                                                }
+                                                            }
+                                                        } else if (!imgnames.trim().isEmpty()) {
+                                                            existingFiles.add(imgnames.trim());
+                                                            imglistnew.add(imgnames.trim());
+                                                        }
+                                                        showExistingImagesInDialog(existingFiles);
+                                                        if (camb != null) {
+                                                            camb.show();
+                                                            camb.setOnClickListener(new View.OnClickListener() {
+                                                                @Override
+                                                                public void onClick(View v) {
+                                                                    Log.i(Constants.TAG, "camera button clicked");
+                                                                    if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
+                                                                        sendTakePictureIntent();
+                                                                    }
+                                                                }
+                                                            });
+                                                        }
+                                                        if (btn_add_photo != null) {
+                                                            btn_add_photo.setOnClickListener(new View.OnClickListener() {
+                                                                @Override
+                                                                public void onClick(View v) {
+                                                                    Log.i(Constants.TAG, "Add photo button clicked");
+                                                                    if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
+                                                                        sendTakePictureIntent();
+                                                                    }
+                                                                }
+                                                            });
+                                                        }
                                                         // set dialog message
                                                         alertDialogBuilder
                                                                 .setTitle("Edit Point")
@@ -7475,23 +7748,26 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                                                             public void onClick(View v) {
                                                                 Log.i(Constants.TAG, "UPDATE");
                                                                 //imgname = "";
-                                                                photo_status = 0;
-                                                                imglist.clear();
-                                                                imglistnew.clear();
+                                                                resetPhotoState();
                                                                 Log.i(Constants.TAG, imgnames.trim());
+                                                                List<String> existingFiles = new ArrayList<>();
                                                                 if (imgnames.trim().contains(" ")) {
                                                                     String[] imglistsplit = imgnames.split(" ");
                                                                     for (int i = 0; i < imglistsplit.length; i++) {
                                                                         Log.i(Constants.TAG, String.valueOf(imglistsplit.length));
-                                                                        if (imglistsplit[i].contains(".jpg")) {
+                                                                        if (imglistsplit[i].contains(".jpg")
+                                                                                || imglistsplit[i].startsWith("content://")
+                                                                                || imglistsplit[i].startsWith("file://")) {
+                                                                            existingFiles.add(imglistsplit[i]);
                                                                             imglistnew.add(imglistsplit[i]);
-                                                                            ++photo_status;
                                                                         }
                                                                     }
                                                                 } else if (!imgnames.trim().isEmpty()) {
+                                                                    existingFiles.add(imgnames.trim());
                                                                     imglistnew.add(imgnames.trim());
-                                                                    ++photo_status;
                                                                 }
+                                                                imgname = imgnames.trim();
+                                                                showExistingImagesInDialog(existingFiles);
                                                                 Boolean wantToCloseDialog = false;
                                                                 pnnew = userInput.getText().toString();
                                                                 if (!imgnames.isEmpty())
@@ -7626,10 +7902,6 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
             return true;
         }
         Log.i(Constants.TAG, "longPressHelper");
-        imgname = "";
-        photo_status = 0;
-        imglist.clear();
-        imglistnew.clear();
         mClickedGeoPoint = p;
         String pp = mClickedGeoPoint.toString();
         Log.i(Constants.TAG, pp);
@@ -7675,6 +7947,8 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                 .findViewById(R.id.editTextDialogUserInput);
         camb = promptsViewc.findViewById(R.id.camButton);
         btn_add_photo = promptsViewc.findViewById(R.id.btn_add_photo);
+        // Reset UI state now that views and buttons are bound
+        resetPhotoState();
         // set dialog message
         alertDialogBuilder
                 .setTitle("Add Point")
@@ -7750,17 +8024,22 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
     private void sendTakePictureIntent() {
         Log.i(Constants.TAG, "sendTakePictureIntent");
 
-//        if (checkSelfPermission(Manifest.permission.CAMERA)
-//                != PackageManager.PERMISSION_GRANTED) {
-//            requestPermissions(new String[]{Manifest.permission.CAMERA},
-//                    MY_CAMERA_REQUEST_CODE);
-//            return;
-//        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(
+                    this,
+                    new String[]{Manifest.permission.CAMERA},
+                    MY_CAMERA_REQUEST_CODE
+            );
+            return;
+        }
         Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        Log.i(Constants.TAG, "camera: launching capture");
         cameraIntent.putExtra(MediaStore.EXTRA_FINISH_ON_COMPLETION, true);
         if (cameraIntent.resolveActivity(getPackageManager()) != null) {
             //startActivityForResult(cameraIntent, REQUEST_PICTURE_CAPTURE);
 
+            Uri photoUri = null;
             File pictureFile = null;
             try {
                 pictureFile = getPictureFile();
@@ -7771,8 +8050,30 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                 return;
             }
             if (pictureFile != null) {
-                Uri photoURI = FileProvider.getUriForFile(this, "com.natpac.myapp.android.fileprovider", pictureFile);
-                cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoURI);
+                photoUri = FileProvider.getUriForFile(
+                        this,
+                        getPackageName() + ".fileprovider",
+                        pictureFile
+                );
+            }
+            if (photoUri == null) {
+                Toast.makeText(this, "Photo URI can't be created, please try again", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            currentPhotoUri = photoUri;
+            Log.i(Constants.TAG, "camera: output uri=" + photoUri + " filePath=" + pictureFilePath);
+            Intent grantIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            List<ResolveInfo> resInfoList = getPackageManager().queryIntentActivities(grantIntent, PackageManager.MATCH_DEFAULT_ONLY);
+            for (ResolveInfo resolveInfo : resInfoList) {
+                grantUriPermission(resolveInfo.activityInfo.packageName, photoUri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            }
+            cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+            cameraIntent.setClipData(ClipData.newUri(getContentResolver(), "photo", photoUri));
+            cameraIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if (cameraLauncher != null) {
+                cameraLauncher.launch(cameraIntent);
+            } else {
                 startActivityForResult(cameraIntent, REQUEST_PICTURE_CAPTURE);
             }
         }
@@ -7794,30 +8095,50 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
     private void addToGallery() {
         Log.i(Constants.TAG, "addToGallery");
         //Intent galleryIntent = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE);
+        if (filename == null || filename.trim().isEmpty()) {
+            Toast.makeText(this, "No project selected. Please open or create a project first.", Toast.LENGTH_LONG).show();
+            Log.i(Constants.TAG, "Upload skipped: filename is empty");
+            return;
+        }
         for (int i = 0; i < imglist.size(); i++) {
-            File f = new File(imglist.get(i));
+            Uri fileUri = Uri.parse(imglist.get(i));
+            String imgFileName = getDisplayName(fileUri);
+            if (imgFileName == null || imgFileName.trim().isEmpty()) {
+                String timeStamp = new SimpleDateFormat("ddMMyyyy_HHmmss", Locale.US).format(new Date());
+                imgFileName = "P" + String.valueOf(cp) + "_" + timeStamp + "_" + (i + 1) + ".jpg";
+            }
+            // Persist a copy into app-scoped KML folder so markers/previews can load it later
+            File outFile = Utils.getDefaultPathForAndroid(imgFileName);
+            String persistedUri = null;
+            if (outFile != null) {
+                copyUriToFile(fileUri, outFile);
+                Log.i(Constants.TAG, "Photo saved: " + outFile.getAbsolutePath());
+                persistedUri = "file://" + outFile.getAbsolutePath();
+            }
+            if (persistedUri == null) {
+                persistedUri = fileUri.toString();
+            }
+            imglistnew.add(persistedUri);
+            imgname = imgname + " " + persistedUri;
+            Log.i(Constants.TAG, "Photo list add: " + persistedUri + " imglistnew=" + imglistnew.size());
+            String uid = getSharedPreferences("myKey", MODE_PRIVATE).getString("valueuid", "");
+            if (uid == null || uid.trim().isEmpty()) {
+                FirebaseAuth auth = FirebaseAuth.getInstance();
+                if (auth.getCurrentUser() != null) {
+                    uid = auth.getCurrentUser().getUid();
+                }
+            }
+            if (uid == null || uid.trim().isEmpty()) {
+                Toast.makeText(this, "User not logged in. Upload skipped.", Toast.LENGTH_LONG).show();
+                Log.i(Constants.TAG, "Upload skipped: uid is empty");
+                return;
+            }
+            String[] split = filename.split(".kml");
+            String strFileName1 = split[0];
 
-            if (f.exists()) {
-
-                //File file =Utils.getDefaultPathForAndroid(fileName);
-                //File from = new File(Environment.getExternalStorageDirectory().getAbsolutePath()+"/kaic1/imagem.jpg");
-                String timeStamp = new SimpleDateFormat("ddMMyyyy_HHmmss").format(new Date());
-
-                String tmp = "P" + String.valueOf(cp) + "_";
-                File to = Utils.getDefaultPathForAndroid(tmp + timeStamp + "_" + (i + 1) + ".jpg");
-                boolean s = f.renameTo(to);
-                if (s) {
-                    imglistnew.add(tmp + timeStamp + "_" + (i + 1) + ".jpg");
-                    String imgFileName = tmp + timeStamp + "_" + (i + 1) + ".jpg";
-                    imgname = imgname + " " + tmp + timeStamp + "_" + (i + 1) + ".jpg";
-                    Log.i(Constants.TAG, "renameTo success");
-                    String uid = getSharedPreferences("myKey", MODE_PRIVATE).getString("valueuid", "");
-                    String[] split = filename.split(".kml");
-                    String strFileName1 = split[0];
-
-                    //Upload images to corresponding project folder of the current user
-                    Uri file = Uri.fromFile(new File(to.getPath()));
-                    StorageReference riversRef = mStorageRef.child(uid + "/" + strFileName1 + "/" + imgFileName);
+            //Upload images to corresponding project folder of the current user
+            StorageReference riversRef = mStorageRef.child(uid + "/" + strFileName1 + "/" + imgFileName);
+            Log.i(Constants.TAG, "Uploading to: " + riversRef.getPath());
                     /*
                     riversRef.putFile(file)
                             .addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
@@ -7840,47 +8161,211 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                                 }
                             });
                      */
-
-                    Bitmap bmp = null;
-                    try {
-                        bmp = MediaStore.Images.Media.getBitmap(getContentResolver(), file);
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    if (bmp != null) {
-                        bmp.compress(Bitmap.CompressFormat.JPEG, 25, baos);
-                    }
-                    byte[] data = baos.toByteArray();
-                    //uploading the image
-                    UploadTask uploadTask2 = riversRef.putBytes(data);
-                    uploadTask2.addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
-                        @Override
-                        public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
-                            // Get a URL to the uploaded content
-                            Uri downloadUrl = taskSnapshot.getUploadSessionUri();
-                            //String FileList=mStorageRef.child(strFileName1).listAll().toString();
-                            //Log.i(Constants.TAG, FileList);
-                            Log.i(Constants.TAG, "Image Upload success");
-                            Log.i(Constants.TAG, downloadUrl.getPath());
-                        }
-                    }).addOnFailureListener(new OnFailureListener() {
-                        @Override
-                        public void onFailure(@NonNull Exception e) {
-                            Log.i(Constants.TAG, "Image Upload failed");
-                        }
-                    });
-
-                }
-
-            } else {
-                imgname = "";
-                Log.i(Constants.TAG, "no image");
+            Bitmap bmp = getBitmapFromUri(fileUri);
+            if (bmp == null) {
+                Log.i(Constants.TAG, "Image decode failed");
+                continue;
             }
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.JPEG, 25, baos);
+            byte[] data = baos.toByteArray();
+            //uploading the image
+            UploadTask uploadTask2 = riversRef.putBytes(data);
+            uploadTask2.addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
+                @Override
+                public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
+                    // Get a URL to the uploaded content
+                    Uri downloadUrl = taskSnapshot.getUploadSessionUri();
+                    Log.i(Constants.TAG, "Image Upload success");
+                    if (downloadUrl != null) {
+                        Log.i(Constants.TAG, "Upload session uri: " + downloadUrl);
+                    }
+                }
+            }).addOnFailureListener(new OnFailureListener() {
+                @Override
+                public void onFailure(@NonNull Exception e) {
+                    Log.i(Constants.TAG, "Image Upload failed: " + e.getMessage());
+                    Log.e(Constants.TAG, "Image Upload failed", e);
+                }
+            });
         }
         //Uri picUri = Uri.fromFile(f);
         //galleryIntent.setData(picUri);
         //this.sendBroadcast(galleryIntent);
+    }
+
+    private String getDisplayName(Uri uri) {
+        if (uri == null) {
+            return null;
+        }
+        if ("file".equalsIgnoreCase(uri.getScheme())) {
+            return new File(uri.getPath()).getName();
+        }
+        String displayName = null;
+        try (android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameIndex >= 0) {
+                    displayName = cursor.getString(nameIndex);
+                }
+            }
+        } catch (Exception e) {
+            Log.i(Constants.TAG, "Failed to read display name", e);
+        }
+        return displayName;
+    }
+
+    private Bitmap getBitmapFromUri(Uri uri) {
+        if (uri == null) {
+            return null;
+        }
+        InputStream in = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return null;
+            }
+            return BitmapFactory.decodeStream(in);
+        } catch (Exception e) {
+            Log.i(Constants.TAG, "Failed to decode bitmap", e);
+            return null;
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private void copyUriToFile(Uri source, File dest) {
+        if (source == null || dest == null) {
+            return;
+        }
+        InputStream in = null;
+        java.io.OutputStream out = null;
+        try {
+            in = getContentResolver().openInputStream(source);
+            if (in == null) {
+                return;
+            }
+            File parent = dest.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+            out = new java.io.FileOutputStream(dest);
+            byte[] buffer = new byte[8192];
+            int len;
+            while ((len = in.read(buffer)) > 0) {
+                out.write(buffer, 0, len);
+            }
+            out.flush();
+        } catch (Exception e) {
+            Log.i(Constants.TAG, "Failed to copy image to app storage", e);
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (IOException ignored) {
+            }
+            try {
+                if (out != null) {
+                    out.close();
+                }
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private void resetPhotoState() {
+        photo_status = 0;
+        imglist.clear();
+        imglistnew.clear();
+        imgname = "";
+        Log.i(Constants.TAG, "PhotoState reset: photo_status=0 imglist=0 imglistnew=0");
+        if (camb != null) {
+            camb.show();
+        }
+        if (btn_add_photo != null) {
+            btn_add_photo.setVisibility(View.GONE);
+        }
+        if (image != null) image.setVisibility(View.GONE);
+        if (image1 != null) image1.setVisibility(View.GONE);
+        if (image2 != null) image2.setVisibility(View.GONE);
+        if (image3 != null) image3.setVisibility(View.GONE);
+        if (image4 != null) image4.setVisibility(View.GONE);
+        if (image5 != null) image5.setVisibility(View.GONE);
+    }
+
+    private void showExistingImagesInDialog(List<String> fileNames) {
+        if (fileNames == null) {
+            return;
+        }
+        imglist.clear();
+        photo_status = fileNames.size();
+        if (photo_status <= 0) {
+            Log.i(Constants.TAG, "ShowExistingImages: none");
+            return;
+        }
+        if (btn_add_photo != null) {
+            btn_add_photo.setVisibility(photo_status >= 5 ? View.GONE : View.VISIBLE);
+        }
+        if (image != null) image.setVisibility(View.GONE);
+        if (image1 != null) image1.setVisibility(View.GONE);
+        if (image2 != null) image2.setVisibility(View.GONE);
+        if (image3 != null) image3.setVisibility(View.GONE);
+        if (image4 != null) image4.setVisibility(View.GONE);
+        if (image5 != null) image5.setVisibility(View.GONE);
+
+        for (int i = 0; i < fileNames.size() && i < 5; i++) {
+            Uri uri = resolveImageUri(fileNames.get(i));
+            if (uri == null) {
+                continue;
+            }
+            if (i == 0 && image1 != null) {
+                image1.setVisibility(View.VISIBLE);
+                image1.setImageURI(uri);
+            } else if (i == 1 && image2 != null) {
+                image2.setVisibility(View.VISIBLE);
+                image2.setImageURI(uri);
+            } else if (i == 2 && image3 != null) {
+                image3.setVisibility(View.VISIBLE);
+                image3.setImageURI(uri);
+            } else if (i == 3 && image4 != null) {
+                image4.setVisibility(View.VISIBLE);
+                image4.setImageURI(uri);
+            } else if (i == 4 && image5 != null) {
+                image5.setVisibility(View.VISIBLE);
+                image5.setImageURI(uri);
+            }
+            imglist.add(uri.toString());
+        }
+        Log.i(Constants.TAG, "ShowExistingImages: count=" + photo_status + " imglist=" + imglist.size());
+    }
+
+    private Uri resolveImageUri(String value) {
+        if (value == null) {
+            return null;
+        }
+        String v = value.trim();
+        if (v.isEmpty()) {
+            return null;
+        }
+        if (v.startsWith("content://") || v.startsWith("file://")) {
+            return Uri.parse(v);
+        }
+        File imgFile = Utils.getDefaultPathForAndroid(v);
+        if (imgFile == null) {
+            return null;
+        }
+        return Uri.fromFile(imgFile);
+    }
+
+    private boolean hasLocationPermission() {
+        return ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
     @Override
@@ -8491,11 +8976,27 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
             ExcelManager.getInstance().exportExcelProject(strFileName1);
 
             String csvFile = strFileName1 + "_excel.xlsx";
-            Uri file = Uri.fromFile(new File(Utils.getDefaultPathForAndroid("") + "/" + csvFile));
-            String uid = getSharedPreferences("myKey", MODE_PRIVATE).getString("valueuid", "");
             java.io.File excelFile = new java.io.File(Utils.getDefaultPathForAndroid("") + "/" + csvFile);
+            Log.i(Constants.TAG, "Excel path: " + excelFile.getAbsolutePath());
+            if (!excelFile.exists()) {
+                Log.i(Constants.TAG, "Excel file not found, upload skipped");
+                return;
+            }
+            Uri file = Uri.fromFile(excelFile);
+            String uid = getSharedPreferences("myKey", MODE_PRIVATE).getString("valueuid", "");
+            if (uid == null || uid.trim().isEmpty()) {
+                FirebaseAuth auth = FirebaseAuth.getInstance();
+                if (auth.getCurrentUser() != null) {
+                    uid = auth.getCurrentUser().getUid();
+                }
+            }
+            if (uid == null || uid.trim().isEmpty()) {
+                Log.i(Constants.TAG, "Excel upload skipped: uid is empty");
+                return;
+            }
 
             StorageReference riversRef = mStorageRef.child(uid + "/" + strFileName1 + "/" + csvFile);
+            Log.i(Constants.TAG, "Excel upload to: " + riversRef.getPath());
 
             riversRef.putFile(file)
                     .addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
@@ -9394,14 +9895,12 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
                                                                         LayoutInflater li = LayoutInflater.from(Home.this);
                                                                         promptsViewc = li.inflate(R.layout.dialog_add_point, null);
-                                                        /*image=promptsViewc.findViewById(R.id.picture);
-                                                        image1=promptsViewc.findViewById(R.id.picture1);
-                                                        image2=promptsViewc.findViewById(R.id.picture2);
-                                                        image3=promptsViewc.findViewById(R.id.picture3);
-                                                        image4=promptsViewc.findViewById(R.id.picture4);
-                                                        image5=promptsViewc.findViewById(R.id.picture5);
-
-                                                         */
+                                                                        image = promptsViewc.findViewById(R.id.picture);
+                                                                        image1 = promptsViewc.findViewById(R.id.picture1);
+                                                                        image2 = promptsViewc.findViewById(R.id.picture2);
+                                                                        image3 = promptsViewc.findViewById(R.id.picture3);
+                                                                        image4 = promptsViewc.findViewById(R.id.picture4);
+                                                                        image5 = promptsViewc.findViewById(R.id.picture5);
                                                                         Spinner spinnerp = promptsViewc.findViewById(R.id.spinnerp);
                                                                         ArrayList<String> arrayList = new ArrayList<>();
                                                                         arrayList.add(strFileNametype);
@@ -9440,8 +9939,48 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                                                                         userInput.setText(destext.trim());
 
                                                                         camb = promptsViewc.findViewById(R.id.camButton);
-                                                                        camb.hide();
-                                                                        //btn_add_photo=promptsViewc.findViewById(R.id.btn_add_photo);
+                                                                        btn_add_photo = promptsViewc.findViewById(R.id.btn_add_photo);
+                                                                        if (camb != null) {
+                                                                            camb.show();
+                                                                            camb.setOnClickListener(new View.OnClickListener() {
+                                                                                @Override
+                                                                                public void onClick(View v) {
+                                                                                    Log.i(Constants.TAG, "camera button clicked");
+                                                                                    if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
+                                                                                        sendTakePictureIntent();
+                                                                                    }
+                                                                                }
+                                                                            });
+                                                                        }
+                                                                        if (btn_add_photo != null) {
+                                                                            btn_add_photo.setOnClickListener(new View.OnClickListener() {
+                                                                                @Override
+                                                                                public void onClick(View v) {
+                                                                                    Log.i(Constants.TAG, "Add photo button clicked");
+                                                                                    if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
+                                                                                        sendTakePictureIntent();
+                                                                                    }
+                                                                                }
+                                                                            });
+                                                                        }
+                                                                        resetPhotoState();
+                                                                        // Load existing images into preview
+                                                                        List<String> existingFiles = new ArrayList<>();
+                                                                        if (imgnames.trim().contains(" ")) {
+                                                                            String[] imglistsplit = imgnames.split(" ");
+                                                                            for (int i = 0; i < imglistsplit.length; i++) {
+                                                                                if (imglistsplit[i].contains(".jpg")
+                                                                                        || imglistsplit[i].startsWith("content://")
+                                                                                        || imglistsplit[i].startsWith("file://")) {
+                                                                                    existingFiles.add(imglistsplit[i]);
+                                                                                    imglistnew.add(imglistsplit[i]);
+                                                                                }
+                                                                            }
+                                                                        } else if (!imgnames.trim().isEmpty()) {
+                                                                            existingFiles.add(imgnames.trim());
+                                                                            imglistnew.add(imgnames.trim());
+                                                                        }
+                                                                        showExistingImagesInDialog(existingFiles);
                                                                         // set dialog message
                                                                         alertDialogBuilder
                                                                                 .setTitle("Edit Point")
@@ -9472,23 +10011,26 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                                                                             public void onClick(View v) {
                                                                                 Log.i(Constants.TAG, "UPDATE");
                                                                                 //imgname = "";
-                                                                                photo_status = 0;
-                                                                                imglist.clear();
-                                                                                imglistnew.clear();
+                                                                                resetPhotoState();
                                                                                 Log.i(Constants.TAG, imgnames.trim());
-                                                                                if (imgnames.trim().contains(" ")) {
-                                                                                    String[] imglistsplit = imgnames.split(" ");
-                                                                                    for (int i = 0; i < imglistsplit.length; i++) {
-                                                                                        Log.i(Constants.TAG, String.valueOf(imglistsplit.length));
-                                                                                        if (imglistsplit[i].contains(".jpg")) {
-                                                                                            imglistnew.add(imglistsplit[i]);
-                                                                                            ++photo_status;
-                                                                                        }
-                                                                                    }
-                                                                                } else if (!imgnames.trim().isEmpty()) {
-                                                                                    imglistnew.add(imgnames.trim());
-                                                                                    ++photo_status;
-                                                                                }
+                                                                List<String> existingFiles = new ArrayList<>();
+                                                                if (imgnames.trim().contains(" ")) {
+                                                                    String[] imglistsplit = imgnames.split(" ");
+                                                                    for (int i = 0; i < imglistsplit.length; i++) {
+                                                                        Log.i(Constants.TAG, String.valueOf(imglistsplit.length));
+                                                                        if (imglistsplit[i].contains(".jpg")
+                                                                                || imglistsplit[i].startsWith("content://")
+                                                                                || imglistsplit[i].startsWith("file://")) {
+                                                                            existingFiles.add(imglistsplit[i]);
+                                                                            imglistnew.add(imglistsplit[i]);
+                                                                        }
+                                                                    }
+                                                                } else if (!imgnames.trim().isEmpty()) {
+                                                                    existingFiles.add(imgnames.trim());
+                                                                    imglistnew.add(imgnames.trim());
+                                                                }
+                                                                imgname = imgnames.trim();
+                                                                showExistingImagesInDialog(existingFiles);
                                                                                 Boolean wantToCloseDialog = false;
                                                                                 pnnew = userInput.getText().toString();
                                                                                 if (!imgnames.isEmpty())
@@ -11158,14 +11700,12 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
                                                                         LayoutInflater li = LayoutInflater.from(Home.this);
                                                                         promptsViewc = li.inflate(R.layout.dialog_add_point, null);
-                                                        /*image=promptsViewc.findViewById(R.id.picture);
-                                                        image1=promptsViewc.findViewById(R.id.picture1);
-                                                        image2=promptsViewc.findViewById(R.id.picture2);
-                                                        image3=promptsViewc.findViewById(R.id.picture3);
-                                                        image4=promptsViewc.findViewById(R.id.picture4);
-                                                        image5=promptsViewc.findViewById(R.id.picture5);
-
-                                                         */
+                                                                        image = promptsViewc.findViewById(R.id.picture);
+                                                                        image1 = promptsViewc.findViewById(R.id.picture1);
+                                                                        image2 = promptsViewc.findViewById(R.id.picture2);
+                                                                        image3 = promptsViewc.findViewById(R.id.picture3);
+                                                                        image4 = promptsViewc.findViewById(R.id.picture4);
+                                                                        image5 = promptsViewc.findViewById(R.id.picture5);
                                                                         Spinner spinnerp = promptsViewc.findViewById(R.id.spinnerp);
                                                                         ArrayList<String> arrayList = new ArrayList<>();
                                                                         arrayList.add(strFileNametype);
@@ -11204,8 +11744,48 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                                                                         userInput.setText(destext.trim());
 
                                                                         camb = promptsViewc.findViewById(R.id.camButton);
-                                                                        camb.hide();
-                                                                        //btn_add_photo=promptsViewc.findViewById(R.id.btn_add_photo);
+                                                                        btn_add_photo = promptsViewc.findViewById(R.id.btn_add_photo);
+                                                                        if (camb != null) {
+                                                                            camb.show();
+                                                                            camb.setOnClickListener(new View.OnClickListener() {
+                                                                                @Override
+                                                                                public void onClick(View v) {
+                                                                                    Log.i(Constants.TAG, "camera button clicked");
+                                                                                    if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
+                                                                                        sendTakePictureIntent();
+                                                                                    }
+                                                                                }
+                                                                            });
+                                                                        }
+                                                                        if (btn_add_photo != null) {
+                                                                            btn_add_photo.setOnClickListener(new View.OnClickListener() {
+                                                                                @Override
+                                                                                public void onClick(View v) {
+                                                                                    Log.i(Constants.TAG, "Add photo button clicked");
+                                                                                    if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
+                                                                                        sendTakePictureIntent();
+                                                                                    }
+                                                                                }
+                                                                            });
+                                                                        }
+                                                                        resetPhotoState();
+                                                                        // Load existing images into preview
+                                                                        List<String> existingFiles = new ArrayList<>();
+                                                                        if (imgnames.trim().contains(" ")) {
+                                                                            String[] imglistsplit = imgnames.split(" ");
+                                                                            for (int i = 0; i < imglistsplit.length; i++) {
+                                                                                if (imglistsplit[i].contains(".jpg")
+                                                                                        || imglistsplit[i].startsWith("content://")
+                                                                                        || imglistsplit[i].startsWith("file://")) {
+                                                                                    existingFiles.add(imglistsplit[i]);
+                                                                                    imglistnew.add(imglistsplit[i]);
+                                                                                }
+                                                                            }
+                                                                        } else if (!imgnames.trim().isEmpty()) {
+                                                                            existingFiles.add(imgnames.trim());
+                                                                            imglistnew.add(imgnames.trim());
+                                                                        }
+                                                                        showExistingImagesInDialog(existingFiles);
                                                                         // set dialog message
                                                                         alertDialogBuilder
                                                                                 .setTitle("Edit Point")
@@ -11236,23 +11816,24 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
                                                                             public void onClick(View v) {
                                                                                 Log.i(Constants.TAG, "UPDATE");
                                                                                 //imgname = "";
-                                                                                photo_status = 0;
-                                                                                imglist.clear();
-                                                                                imglistnew.clear();
+                                                                                resetPhotoState();
                                                                                 Log.i(Constants.TAG, imgnames.trim());
-                                                                                if (imgnames.trim().contains(" ")) {
-                                                                                    String[] imglistsplit = imgnames.split(" ");
-                                                                                    for (int i = 0; i < imglistsplit.length; i++) {
-                                                                                        Log.i(Constants.TAG, String.valueOf(imglistsplit.length));
-                                                                                        if (imglistsplit[i].contains(".jpg")) {
-                                                                                            imglistnew.add(imglistsplit[i]);
-                                                                                            ++photo_status;
-                                                                                        }
-                                                                                    }
-                                                                                } else if (!imgnames.trim().isEmpty()) {
-                                                                                    imglistnew.add(imgnames.trim());
-                                                                                    ++photo_status;
-                                                                                }
+                                                                List<String> existingFiles = new ArrayList<>();
+                                                                if (imgnames.trim().contains(" ")) {
+                                                                    String[] imglistsplit = imgnames.split(" ");
+                                                                    for (int i = 0; i < imglistsplit.length; i++) {
+                                                                        Log.i(Constants.TAG, String.valueOf(imglistsplit.length));
+                                                                        if (imglistsplit[i].contains(".jpg")) {
+                                                                            existingFiles.add(imglistsplit[i]);
+                                                                            imglistnew.add(imglistsplit[i]);
+                                                                        }
+                                                                    }
+                                                                } else if (!imgnames.trim().isEmpty()) {
+                                                                    existingFiles.add(imgnames.trim());
+                                                                    imglistnew.add(imgnames.trim());
+                                                                }
+                                                                imgname = imgnames.trim();
+                                                                showExistingImagesInDialog(existingFiles);
                                                                                 Boolean wantToCloseDialog = false;
                                                                                 pnnew = userInput.getText().toString();
                                                                                 if (!imgnames.isEmpty())
@@ -12118,17 +12699,10 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         super.onStart();
         Log.i(Constants.TAG, "onStart");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-//            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-//                // TODO: Consider calling
-//                //    Activity#requestPermissions
-//                // here to request the missing permissions, and then overriding
-//                //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
-//                //                                          int[] grantResults)
-//                // to handle the case where the user grants the permission. See the documentation
-//                // for Activity#requestPermissions for more details.
-//                return;
-//            }
-            locationManager.registerGnssStatusCallback(mGnssStatusCallback);
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    && locationManager != null) {
+                locationManager.registerGnssStatusCallback(mGnssStatusCallback);
+            }
             //locationManager.registerGnssMeasurementsCallback(mGnssMeasurmentscallbak);
         }
         /*
@@ -12307,6 +12881,7 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
         setIntent.addCategory(Intent.CATEGORY_HOME);
         setIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(setIntent);
+        super.onBackPressed();
     }
 
 
@@ -14562,5 +15137,3 @@ public class Home extends AppCompatActivity implements MapEventsReceiver, Locati
 
 
 }
-
-
